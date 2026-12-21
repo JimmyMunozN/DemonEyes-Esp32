@@ -1,0 +1,14 @@
+# Entornos y secretos
+.venv/
+.env
+.env.*
+!.env.example
+
+# Python y PlatformIO
+__pycache__/
+*.pyc
+.pio/
+
+# Temporales / IDE
+.vscode/
+.github/modernize/

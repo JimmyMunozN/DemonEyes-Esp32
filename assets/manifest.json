@@ -1,0 +1,329 @@
+{
+  "display": {
+    "width": 240,
+    "height": 240,
+    "color_hex": "#FF0C12",
+    "bg_hex": "#000000"
+  },
+
+  "morph": {
+    "points": 64,
+    "default_speed": 8.0,
+    "blink_speed": 15.0,
+    "blink_close_speed": 18.0,
+    "blink_open_speed": 9.0
+  },
+
+  "motion": {
+    "base_offset_y": 8.0,
+    "look_around": true,
+    "look_x": 13.0,
+    "look_y": 6.0,
+    "speed": 1.0,
+    "asym_chance": 0.18,
+    "asym_hold_ms": 900,
+    "alert_surprise_ms": 450,
+    "sleep_min_hold_ms": 3800,
+    "sleep_max_hold_ms": 8200,
+    "sleep_blink2_chance": 0.35,
+    "sleep_blink2_min_ms": 450,
+    "sleep_blink2_max_ms": 1100,
+    "gaze_smooth_time": 0.1,
+    "double_blink_chance": 0.15,
+    "saccade_blink_chance": 0.25,
+    "neutral_hold_min_ms": 1600,
+    "neutral_hold_max_ms": 3400,
+    "micro_saccades": true
+  },
+  
+  "states": {
+    "neutral": {
+      "variants": [
+        "liebe_neutral",
+        "liebe_neutral2"
+      ],
+      "hold_ms": 2200,
+      "allow_asym": true,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": false,
+      "lock_y": false,
+      "breath_amp": 0.8,
+      "breath_speed": 1.25,
+      "fx": {
+        "halo_base": 1.0,
+        "halo_breath": 0.0,
+        "pulse_ms": [
+          7000,
+          14000
+        ],
+        "pulse_strength": 0.9,
+        "estela_ms": [
+          5000,
+          11000
+        ],
+        "estela_strength": 0.85,
+        "hot": 0.0
+      }
+    },
+
+    "blink": {
+      "variants": [
+        "liebe_blink"
+      ],
+      "hold_ms": 120,
+      "allow_asym": false,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 0.0,
+      "breath_speed": 0.0,
+      "fx": {
+        "halo_base": 1.0,
+        "halo_breath": 0.0,
+        "pulse_ms": [
+          0,
+          0
+        ],
+        "pulse_strength": 0.0,
+        "estela_ms": [
+          0,
+          0
+        ],
+        "estela_strength": 0.0,
+        "hot": 0.0
+      }
+    },
+
+    "listen": {
+      "variants": [
+        "liebe_listen"
+      ],
+      "hold_ms": 0,
+      "allow_asym": false,
+      "offset_x": 0.0,
+      "offset_y": 16.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 1.0,
+      "breath_speed": 1.6,
+      "fx": {
+        "halo_base": 1.15,
+        "halo_breath": 0.06,
+        "pulse_ms": [
+          6000,
+          10000
+        ],
+        "pulse_strength": 0.7,
+        "estela_ms": [
+          11000,
+          20000
+        ],
+        "estela_strength": 0.6,
+        "hot": 0.0,
+        "on_enter": {
+          "pulse": [
+            60,
+            0.55,
+            0.0
+          ]
+        }
+      }
+    },
+
+    "think": {
+      "variants": [
+        "liebe_think"
+      ],
+      "hold_ms": 0,
+      "allow_asym": false,
+      "offset_x": 0.0,
+      "offset_y": -15.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 1.0,
+      "breath_speed": 1.6,
+      "fx": {
+        "halo_base": 0.95,
+        "halo_breath": 0.08,
+        "pulse_ms": [
+          3500,
+          6500
+        ],
+        "pulse_strength": 0.8,
+        "estela_ms": [
+          9000,
+          16000
+        ],
+        "estela_strength": 0.7,
+        "hot": 0.0,
+        "on_enter": {
+          "pulse": [
+            60,
+            0.5,
+            0.0
+          ]
+        }
+      }
+    },
+
+    "happy": {
+      "variants": [
+        "liebe_happy"
+      ],
+      "hold_ms": 1800,
+      "allow_asym": false,
+      "return_to": "neutral",
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 0.0,
+      "breath_speed": 0.0,
+      "fx": {
+        "halo_base": 1.05,
+        "halo_breath": 0.0,
+        "pulse_ms": [
+          0,
+          0
+        ],
+        "pulse_strength": 0.0,
+        "estela_ms": [
+          0,
+          0
+        ],
+        "estela_strength": 0.0,
+        "hot": 0.0,
+        "on_enter": {
+          "pulse": [
+            120,
+            1.15,
+            0.0
+          ],
+          "estela": [
+            260,
+            0.95,
+            0.0
+          ]
+        }
+      }
+    },
+
+    "alert": {
+      "variants": [
+        "liebe_alert2",
+        "liebe_alert"
+      ],
+      "hold_ms": 0,
+      "allow_asym": false,
+      "sequence_once": true,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 0.0,
+      "breath_speed": 0.0,
+      "fx": {
+        "halo_base": 1.1,
+        "halo_breath": 0.0,
+        "pulse_ms": [
+          0,
+          0
+        ],
+        "pulse_strength": 0.0,
+        "estela_ms": [
+          0,
+          0
+        ],
+        "estela_strength": 0.0,
+        "hot": 1.0,
+        "on_enter": {
+          "pulse": [
+            0,
+            1.0,
+            1.0
+          ],
+          "estela": [
+            100,
+            1.1,
+            1.0
+          ]
+        }
+      }
+    },
+
+    "sleep": {
+      "variants": [
+        "liebe_blink",
+        "liebe_blink2"
+      ],
+      "hold_ms": 5000,
+      "allow_asym": false,
+      "sleep_cycle": true,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 2.2,
+      "breath_speed": 1.1,
+      "fx": {
+        "halo_base": 0.55,
+        "halo_breath": 0.35,
+        "pulse_ms": [
+          9000,
+          16000
+        ],
+        "pulse_strength": 0.45,
+        "estela_ms": [
+          14000,
+          26000
+        ],
+        "estela_strength": 0.4,
+        "hot": 0.0
+      }
+    },
+
+    "music": {
+      "variants": [
+        "liebe_neutral"
+      ],
+      "hold_ms": 0,
+      "allow_asym": false,
+      "offset_x": 0.0,
+      "offset_y": 0.0,
+      "lock_x": true,
+      "lock_y": true,
+      "breath_amp": 0.0,
+      "breath_speed": 0.0,
+      "fx": {
+        "halo_base": 1.0,
+        "halo_breath": 0.0,
+        "pulse_ms": [
+          1300,
+          1700
+        ],
+        "pulse_strength": 0.45,
+        "estela_ms": [
+          8000,
+          14000
+        ],
+        "estela_strength": 0.6,
+        "hot": 0.0
+      }
+    }
+  },
+  
+  "skill_map": {
+    "confirm": "happy",
+    "success": "happy",
+    "error": "alert",
+    "alert": "alert",
+    "sleep": "sleep",
+    "music": "music",
+    "spotify": "music",
+    "listen": "listen",
+    "think": "think",
+    "idle": "neutral"
+  }
+}
