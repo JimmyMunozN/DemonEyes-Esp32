@@ -4,7 +4,6 @@ import re
 import xml.etree.ElementTree as ET
 import cv2
 import numpy as np
-from svg.path import parse_path
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 RAW_DIR = os.path.normpath(os.path.join(BASE_DIR, "../assets/raw"))
@@ -65,6 +64,7 @@ def svg_to_mask(path):
     for elem in root.iter():
         tag = elem.tag.split("}")[-1].lower()
         if tag == "path":
+            from svg.path import parse_path   # solo se necesita para SVG con <path>
             d = elem.attrib.get("d")
             if not d:
                 continue
@@ -134,7 +134,7 @@ ordered = [
     "liebe_neutral",
     "liebe_neutral2",
     "liebe_blink",
-    "liebe_blink2",
+    "liebe_error",
     "liebe_listen",
     "liebe_think",
     "liebe_happy",
@@ -157,7 +157,7 @@ with open(OUT_HEADER, "w", encoding="utf-8") as f:
         "  EXPR_NEUTRAL = 0,\n"
         "  EXPR_NEUTRAL2,\n"
         "  EXPR_BLINK,\n"
-        "  EXPR_BLINK2,\n"
+        "  EXPR_ERROR,\n"
         "  EXPR_LISTEN,\n"
         "  EXPR_THINK,\n"
         "  EXPR_HAPPY,\n"

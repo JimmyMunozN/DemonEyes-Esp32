@@ -13,7 +13,7 @@ MANIFEST_PATH = os.path.normpath(os.path.join(BASE_DIR, "../assets/manifest.json
 
 EXPR = {
     k: k for k in (
-        "liebe_neutral", "liebe_neutral2", "liebe_blink", "liebe_blink2", "liebe_listen",
+        "liebe_neutral", "liebe_neutral2", "liebe_blink", "liebe_error", "liebe_listen",
         "liebe_think", "liebe_happy", "liebe_alert", "liebe_alert2")
 }
 
@@ -48,6 +48,10 @@ class LiebeSim:
         self.look_x = float(mo["look_x"])
         self.look_y = float(mo["look_y"])
         self.speed = float(mo.get("speed", 1.0))
+
+        self.edge_global = float(mo.get("edge_distortion", 0.0))
+        self.bar_depth = float(mo.get("music_wave_depth", 0.7))
+        self.bar_speed = float(mo.get("music_wave_speed", 1.0))
         self.asym_chance = float(mo["asym_chance"])
         self.asym_hold = mo["asym_hold_ms"] / 1000.0
         self.alert_surprise = mo["alert_surprise_ms"] / 1000.0
@@ -56,11 +60,6 @@ class LiebeSim:
         self.sacc_blink = float(mo.get("saccade_blink_chance", 0.25))
         self.neu_min = mo.get("neutral_hold_min_ms", 1600) / 1000.0
         self.neu_max = mo.get("neutral_hold_max_ms", 3400) / 1000.0
-        self.sleep_min = mo["sleep_min_hold_ms"] / 1000.0
-        self.sleep_max = mo["sleep_max_hold_ms"] / 1000.0
-        self.sleep_b2 = mo["sleep_blink2_chance"]
-        self.sleep_b2_min = mo["sleep_blink2_min_ms"] / 1000.0
-        self.sleep_b2_max = mo["sleep_blink2_max_ms"] / 1000.0
         mp = self.man["morph"]
         self.default_speed = float(mp["default_speed"])
         self.close_speed = float(mp.get("blink_close_speed", 18.0))
@@ -83,18 +82,16 @@ class LiebeSim:
 
         self.gx = self.gy = self.gvx = self.gvy = 0.0
         self.tgx = self.tgy = 0.0
-        self.micro = [0.0, 0.0, 0.0, 0.0]  # x, y, tx, ty
+        self.micro = [0.0, 0.0, 0.0, 0.0]
         self.blink_phase = None
         self.blink_double = 0
         self.return_state = None
         self.return_at = 0.0
         self.alert2_at = 0.0
         self.asym_until = 0.0
-        self.sleep_b2_on = False
-        self.next_sleep = 0.0
         self.q_pulse = None
-        self.q_est = None
-        self.halo_cur = 1.0
+        self.halo_cur, self.edge_cur, self.sparks_cur = 1.0, 1.0, 1.2
+        self.bars_cur, self.glitch_cur = 0.0, 0.0
 
         n = self.now
         self.next_neu_rot = n + self.rng.uniform(self.neu_min, self.neu_max)
@@ -104,7 +101,7 @@ class LiebeSim:
         self.next_micro = n + 0.3
         self._schedule_fx("neutral")
 
-    # features
+    # Features
     def cfg(self, name=None):
         return self.man["states"][name or self.state]
 
@@ -112,7 +109,7 @@ class LiebeSim:
         return self.cfg(name).get("fx", {})
 
     def _shape(self, base, side):
-        return self.shapes[f"{base}_{side}"]
+        return self.shapes.get(f"{base}_{side}", self.shapes[f"liebe_neutral_{side}"])
 
     def _start_morph(self, vl, vr, speed, kind="smooth", background=True):
         self.start = [self.cur[0].copy(), self.cur[1].copy()]
@@ -123,11 +120,10 @@ class LiebeSim:
 
     def _schedule_fx(self, state):
         f = self.fxcfg(state)
-        p, e = f.get("pulse_ms", [0, 0]), f.get("estela_ms", [0, 0])
+        p = f.get("pulse_ms", [0, 0])
         self.next_pulse = self.now + self.rng.uniform(p[0], p[1]) / 1000.0 if p[1] else 0.0
-        self.next_est = self.now + self.rng.uniform(e[0], e[1]) / 1000.0 if e[1] else 0.0
 
-    # state change
+    # state changer
     def set_state(self, name, speed=None, force_asym=False):
         cfg = self.man["states"].get(name)
         if not cfg:
@@ -137,10 +133,9 @@ class LiebeSim:
         self.return_state = None
         self.alert2_at = 0.0
         self.asym_until = 0.0
-        self.sleep_b2_on = False
         self.blink_phase = None
         self.blink_double = 0
-        self.q_pulse = self.q_est = None
+        self.q_pulse = None
         if cfg.get("lock_x"):
             self.tgx = cfg.get("offset_x", 0.0)
         else:
@@ -150,12 +145,9 @@ class LiebeSim:
         else:
             self.next_look_y = n + self.rng.uniform(0.6, 1.4)
         self._schedule_fx(name)
-        for kind, q in cfg.get("fx", {}).get("on_enter", {}).items():
-            item = (n + q[0] / 1000.0, q[1], q[2])
-            if kind == "pulse":
-                self.q_pulse = item
-            else:
-                self.q_est = item
+        q = cfg.get("fx", {}).get("on_enter", {}).get("pulse")
+        if q:
+            self.q_pulse = (n + q[0] / 1000.0, q[1], q[2])
 
         v = cfg.get("variants", ["liebe_neutral"])
         sp = speed
@@ -173,7 +165,6 @@ class LiebeSim:
             self.next_blink = n + self.rng.uniform(1.8, 4.5)
             self._start_morph(l, r, sp or self.default_speed)
         elif name == "sleep":
-            self.next_sleep = n + self.rng.uniform(self.sleep_min, self.sleep_max)
             self._start_morph(v[0], v[0], sp or 3.0)
         elif name == "alert":
             self._start_morph(v[0], v[0], sp or self.default_speed)
@@ -199,7 +190,7 @@ class LiebeSim:
         if self.blink_phase is None and self.morph_t >= 1.0:
             self.begin_blink()
 
-    # simulation steps
+    # simulation step
     def step(self, dt):
         dt = min(max(dt, 0.001), 0.05)
         self.now += dt
@@ -245,19 +236,7 @@ class LiebeSim:
             self.set_state(nxt)
             cfg, fcfg = self.cfg(), self.fxcfg()
 
-        if self.state == "sleep" and n >= self.next_sleep:
-            v = cfg["variants"]
-            b1, b2 = v[0], (v[1] if len(v) > 1 else v[0])
-            if not self.sleep_b2_on and rng.random() < self.sleep_b2:
-                self.sleep_b2_on = True
-                self._start_morph(b2, b2, 3.5)
-                self.next_sleep = n + rng.uniform(self.sleep_b2_min, self.sleep_b2_max)
-            else:
-                self.sleep_b2_on = False
-                self._start_morph(b1, b1, 2.8)
-                self.next_sleep = n + rng.uniform(self.sleep_min, self.sleep_max)
-
-        # look around
+        # look
         prev_tgx = self.tgx
         if cfg.get("lock_x"):
             self.tgx = cfg.get("offset_x", 0.0)
@@ -315,28 +294,18 @@ class LiebeSim:
                 else:
                     self.next_blink = n + rng.uniform(3.2, 6.5)
 
-        # visual effects
+        # effects
         eyes_open = self.blink_phase is None
         if self.q_pulse and n >= self.q_pulse[0]:
             self.fx.trigger_pulse(self.q_pulse[1], self.q_pulse[2])
             self.q_pulse = None
-        if self.q_est and n >= self.q_est[0]:
-            self.fx.trigger_estela(self.q_est[1], self.q_est[2])
-            self.q_est = None
         hot = fcfg.get("hot", 0.0)
         pm = fcfg.get("pulse_ms", [0, 0])
-        em = fcfg.get("estela_ms", [0, 0])
         if eyes_open and pm[1] and self.next_pulse and n >= self.next_pulse:
             if not self.fx.pulse_active:
                 self.fx.trigger_pulse(fcfg["pulse_strength"] * rng.uniform(0.85, 1.10), hot)
-                if em[1] and not self.fx.estela_active and rng.random() < 0.35 and not self.q_est:
-                    self.q_est = (n + 0.52, fcfg["estela_strength"], hot)
             self.next_pulse = n + rng.uniform(pm[0], pm[1]) / 1000.0
-        if eyes_open and em[1] and self.next_est and n >= self.next_est:
-            if not self.fx.estela_active:
-                self.fx.trigger_estela(fcfg["estela_strength"] * rng.uniform(0.85, 1.10), hot)
-            self.next_est = n + rng.uniform(em[0], em[1]) / 1000.0
-        self.fx.update(dt)
+        self.fx.update(dt, self.sparks_cur)
 
         # composition
         ba, bs = cfg.get("breath_amp", 0.0), cfg.get("breath_speed", 0.0)
@@ -344,15 +313,29 @@ class LiebeSim:
         ox = self.gx + (0.0 if cfg.get("lock_x") else self.micro[0])
         oy = self.base_oy + self.gy + ba * phase + (0.0 if cfg.get("lock_y") else self.micro[1])
         target = fcfg.get("halo_base", 1.0) * (1.0 + fcfg.get("halo_breath", 0.0) * phase)
-        self.halo_cur += (target - self.halo_cur) * min(1.0, dt * 4.0)
+        ks = min(1.0, dt * 4.0)
+        self.halo_cur += (target - self.halo_cur) * ks
+        self.edge_cur += (fcfg.get("edge", 0.0) - self.edge_cur) * ks
+        self.sparks_cur += (fcfg.get("sparks", 0.0) - self.sparks_cur) * ks
+        self.bars_cur += (fcfg.get("bars", 0.0) - self.bars_cur) * min(1.0, dt * 6.0)
+        self.glitch_cur += (fcfg.get("glitch", 0.0) - self.glitch_cur) * min(1.0, dt * 10.0)
         self._pose = (ox, oy)
 
     def frame(self):
         """campo de intensidad uint8 (240,240)"""
-        return self.fx.render(self.cur[0], self.cur[1], self._pose[0], self._pose[1], self.halo_cur)
+        L, R = self.cur
+        if self.state == "error" and lr.glitch_level(self.fx.t_acc) > 0.0:
+            slot = lr.glitch_slot(self.fx.t_acc)
+            if lr.hash11(slot, 5, 33) > 0.72:
+                alt = "liebe_alert2" if lr.hash11(slot, 7, 33) > 0.5 else "liebe_neutral"
+                L = self.shapes[alt + "_L"]
+                if not lr.hash11(slot, 6, 33) > 0.5:
+                    R = self.shapes[alt + "_R"]
+        return self.fx.render(L, R, self._pose[0], self._pose[1], halo=self.halo_cur,
+                              edge=self.edge_cur * self.edge_global, bars=self.bars_cur,
+                              glitch=self.glitch_cur, bar_depth=self.bar_depth, bar_speed=self.bar_speed)
 
 
-# display simulation
 def main():
     import pygame
 
@@ -368,9 +351,9 @@ def main():
     inside = ((xx - size / 2 + 0.5) ** 2 + (yy - size / 2 + 0.5) ** 2) <= (size / 2) ** 2
     bg_gray = True
     keys = {pygame.K_1: "neutral", pygame.K_2: "listen", pygame.K_3: "think", pygame.K_4: "happy",
-            pygame.K_5: "alert", pygame.K_6: "sleep", pygame.K_7: "music"}
+            pygame.K_5: "alert", pygame.K_6: "sleep", pygame.K_7: "music", pygame.K_8: "error"}
     print("Controles: [1] neutral [2] listen [3] think [4] happy [5] alert [6] sleep [7] music "
-          "[A] asym [B] blink [P] pulso [E] estela [F] fondo")
+          "[8] error [A] asym [B] blink [P] pulso [F] fondo")
 
     running = True
     while running:
@@ -389,8 +372,6 @@ def main():
                     sim.request_blink()
                 elif ev.key == pygame.K_p:
                     sim.fx.trigger_pulse(1.0)
-                elif ev.key == pygame.K_e:
-                    sim.fx.trigger_estela(1.0)
                 elif ev.key == pygame.K_f:
                     bg_gray = not bg_gray
         sim.step(dt)
