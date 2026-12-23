@@ -64,7 +64,7 @@ def svg_to_mask(path):
     for elem in root.iter():
         tag = elem.tag.split("}")[-1].lower()
         if tag == "path":
-            from svg.path import parse_path   # solo se necesita para SVG con <path>
+            from svg.path import parse_path
             d = elem.attrib.get("d")
             if not d:
                 continue
